@@ -1,0 +1,45 @@
+# Advanced Configuration Example for Schema-to-POJO Generator
+# This file demonstrates all available configuration options
+
+schemas:
+  # XSD Schema Configuration with Full Options
+  - schemaFile: "src/main/resources/schemas/person.xsd"
+    type: "xsd"
+    packageName: "com.example.model"
+    classNamePrefix: "Xsd"
+    classNameSuffix: "Type"
+    generateXPathMapping: true
+    xPathMappingFormat: "json"  # Options: json, yaml, xml
+    xPathMappingFile: "person-xpath-mapping.json"
+    includeNamespaces: true
+    generateMetadata: true
+    xsdOptions:
+      generateAnnotations: true
+      generateToString: false
+      generateEqualsAndHashCode: false
+      encoding: "UTF-8"
+      noValidation: false
+
+  # JSON Schema Configuration with Full Options
+  - schemaFile: "src/main/resources/schemas/user.json"
+    type: "json"
+    packageName: "com.example.dto"
+    classNamePrefix: "Json"
+    generateMetadata: true
+    jsonOptions:
+      usePrimitives: false
+      useLongIntegers: false
+      useDoubleNumbers: false
+      includeHashCodeAndEquals: true
+      includeToString: true
+      useBigDecimals: false
+      useJodaDates: false
+      useJava8Dates: true
+      useOptionalForGetters: false
+      generateBuilders: false
+      dateFormat: "yyyy-MM-dd"
+      dateTimeFormat: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"
+
+# Global Configuration (if supported via external config)
+outputDirectory: "${project.build.directory}/generated-sources/schema-pojo"
+skip: false

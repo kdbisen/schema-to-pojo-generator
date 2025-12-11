@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.example</groupId>
+    <artifactId>schema-pojo-example</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <name>Schema to POJO Example Project</name>
+    <description>Example project demonstrating schema-to-pojo-generator plugin usage</description>
+
+    <properties>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <spring.boot.version>3.2.0</spring.boot.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter</artifactId>
+            <version>${spring.boot.version}</version>
+        </dependency>
+        
+        <!-- JAXB for XSD generated classes -->
+        <dependency>
+            <groupId>jakarta.xml.bind</groupId>
+            <artifactId>jakarta.xml.bind-api</artifactId>
+            <version>4.0.1</version>
+        </dependency>
+        <dependency>
+            <groupId>com.sun.xml.bind</groupId>
+            <artifactId>jaxb-impl</artifactId>
+            <version>4.0.3</version>
+        </dependency>
+        
+        <!-- Jackson for JSON Schema generated classes -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.16.0</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Schema to POJO Generator Plugin -->
+            <plugin>
+                <groupId>com.adyanta</groupId>
+                <artifactId>schema-to-pojo-generator</artifactId>
+                <version>1.0.0</version>
+                <configuration>
+                    <outputDirectory>${project.build.directory}/generated-sources/schema-pojo</outputDirectory>
+                    <schemas>
+                        <!-- XSD Example with XPath Mapping -->
+                        <schema>
+                            <schemaFile>src/main/resources/schemas/person.xsd</schemaFile>
+                            <type>xsd</type>
+                            <packageName>com.example.model</packageName>
+                            <generateXPathMapping>true</generateXPathMapping>
+                            <xPathMappingFormat>json</xPathMappingFormat>
+                            <xPathMappingFile>person-xpath-mapping.json</xPathMappingFile>
+                            <includeNamespaces>true</includeNamespaces>
+                            <generateMetadata>true</generateMetadata>
+                            <xsdOptions>
+                                <generateAnnotations>true</generateAnnotations>
+                                <encoding>UTF-8</encoding>
+                                <noValidation>false</noValidation>
+                            </xsdOptions>
+                        </schema>
+                        
+                        <!-- JSON Schema Example -->
+                        <schema>
+                            <schemaFile>src/main/resources/schemas/user.json</schemaFile>
+                            <type>json</type>
+                            <packageName>com.example.dto</packageName>
+                            <jsonOptions>
+                                <useJava8Dates>true</useJava8Dates>
+                                <includeHashCodeAndEquals>true</includeHashCodeAndEquals>
+                                <includeToString>true</includeToString>
+                                <generateBuilders>false</generateBuilders>
+                            </jsonOptions>
+                        </schema>
+                    </schemas>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Add generated sources to classpath -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.4.0</version>
+                <executions>
+                    <execution>
+                        <id>add-source</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>add-source</goal>
+                        </goals>
+                        <configuration>
+                            <sources>
+                                <source>${project.build.directory}/generated-sources/schema-pojo</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.11.0</version>
+                <configuration>
+                    <source>21</source>
+                    <target>21</target>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
