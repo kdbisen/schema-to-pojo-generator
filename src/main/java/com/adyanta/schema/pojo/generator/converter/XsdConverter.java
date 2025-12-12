@@ -5,19 +5,17 @@ import com.adyanta.schema.pojo.generator.xpath.XPathExtractor;
 import com.adyanta.schema.pojo.generator.xpath.XPathMapping;
 import com.adyanta.schema.pojo.generator.xpath.XPathMappingWriter;
 import com.sun.codemodel.JCodeModel;
-import com.sun.tools.xjc.BadCommandLineException;
-import com.sun.tools.xjc.ErrorListener;
+import com.sun.tools.xjc.Driver;
 import com.sun.tools.xjc.Language;
 import com.sun.tools.xjc.Options;
-import com.sun.tools.xjc.XJC;
-import com.sun.tools.xjc.outline.Outline;
 import org.apache.maven.plugin.logging.Log;
 import org.xml.sax.SAXException;
-import org.xml.sax.SAXParseException;
 
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.File;
 import java.io.IOException;
+import java.io.PrintStream;
+import java.io.ByteArrayOutputStream;
 
 /**
  * Converter for XSD files to Java POJOs using JAXB XJC
@@ -35,7 +33,7 @@ public class XsdConverter {
         
         // Set schema file
         try {
-            options.addGrammar(schemaFile.toURI().toURL());
+            options.addGrammar(schemaFile);
         } catch (Exception e) {
             throw new Exception("Failed to add schema file: " + e.getMessage(), e);
         }
@@ -57,46 +55,26 @@ public class XsdConverter {
             }
         }
 
-        // Error listener
-        ErrorListener errorListener = new ErrorListener() {
-            @Override
-            public void error(SAXParseException exception) {
-                log.error("XJC Error: " + exception.getMessage(), exception);
-            }
-
-            @Override
-            public void fatalError(SAXParseException exception) {
-                log.error("XJC Fatal Error: " + exception.getMessage(), exception);
-            }
-
-            @Override
-            public void warning(SAXParseException exception) {
-                log.warn("XJC Warning: " + exception.getMessage());
-            }
-
-            @Override
-            public void info(SAXParseException exception) {
-                log.info("XJC Info: " + exception.getMessage());
-            }
-        };
-
         try {
-            // Run XJC
-            JCodeModel codeModel = new JCodeModel();
-            XJC xjc = new XJC();
-            Outline outline = xjc.bind(
-                options.getGrammars(),
-                options.getBindFiles(),
-                codeModel,
-                errorListener
+            // Capture error output
+            ByteArrayOutputStream errorStream = new ByteArrayOutputStream();
+            PrintStream errorPrintStream = new PrintStream(errorStream);
+            
+            // Run XJC using Driver
+            int result = Driver.run(
+                new String[]{
+                    schemaFile.getAbsolutePath(),
+                    "-d", outputDirectory.getAbsolutePath(),
+                    "-p", config.getPackageName() != null ? config.getPackageName() : "generated"
+                },
+                System.out,
+                errorPrintStream
             );
 
-            if (outline == null) {
-                throw new Exception("XJC binding failed. Check the XSD file for errors.");
+            if (result != 0) {
+                String errorMessage = errorStream.toString();
+                throw new Exception("XJC execution failed with code " + result + ": " + errorMessage);
             }
-
-            // Generate code
-            codeModel.build(outputDirectory);
             
             log.info("Successfully generated POJOs from XSD");
             
@@ -105,8 +83,6 @@ public class XsdConverter {
                 generateXPathMapping(schemaFile, outputDirectory, config, log);
             }
             
-        } catch (BadCommandLineException e) {
-            throw new Exception("Invalid XJC command line: " + e.getMessage(), e);
         } catch (IOException e) {
             throw new Exception("IO error during XJC execution: " + e.getMessage(), e);
         } catch (Exception e) {

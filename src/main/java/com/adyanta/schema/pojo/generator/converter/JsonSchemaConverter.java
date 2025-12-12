@@ -35,10 +35,24 @@ public class JsonSchemaConverter {
 
         try {
             // Convert schema to POJOs
+            String packageName = config.getPackageName() != null ? config.getPackageName() : "generated";
+            URL schemaUrl = schemaFile.toURI().toURL();
+            
+            // Extract class name from file name (without extension)
+            String fileName = schemaFile.getName();
+            String className = fileName.substring(0, fileName.lastIndexOf('.'));
+            // Capitalize first letter
+            if (className.length() > 0) {
+                className = className.substring(0, 1).toUpperCase() + className.substring(1);
+            } else {
+                className = "Generated";
+            }
+            
             mapper.generate(
                 codeModel,
-                config.getPackageName() != null ? config.getPackageName() : "generated",
-                schemaFile.toURI().toURL()
+                className,
+                packageName,
+                schemaUrl
             );
 
             // Build the code model to generate Java files
@@ -55,9 +69,49 @@ public class JsonSchemaConverter {
     private GenerationConfig createGenerationConfig(SchemaConfig config, Log log) {
         return new GenerationConfig() {
             @Override
+            public boolean isUseJakartaValidation() {
+                return false;
+            }
+
+            @Override
+            public boolean isIncludeGeneratedAnnotation() {
+                return false;
+            }
+
+            @Override
+            public java.util.Map<String, String> getFormatTypeMapping() {
+                return new java.util.HashMap<>();
+            }
+
+            @Override
+            public SourceSortOrder getSourceSortOrder() {
+                return SourceSortOrder.OS;
+            }
+
+            @Override
             public boolean isGenerateBuilders() {
                 return config.getJsonOptions() != null && 
                        config.getJsonOptions().isGenerateBuilders();
+            }
+
+            @Override
+            public boolean isIncludeDynamicBuilders() {
+                return false;
+            }
+
+            @Override
+            public boolean isIncludeDynamicSetters() {
+                return false;
+            }
+
+            @Override
+            public boolean isIncludeDynamicGetters() {
+                return false;
+            }
+
+            @Override
+            public boolean isIncludeDynamicAccessors() {
+                return false;
             }
 
             @Override
@@ -72,55 +126,51 @@ public class JsonSchemaConverter {
                        config.getJsonOptions().isUseLongIntegers();
             }
 
-            @Override
             public boolean isUseDoubleNumbers() {
                 return config.getJsonOptions() != null && 
                        config.getJsonOptions().isUseDoubleNumbers();
             }
 
-            @Override
             public boolean isIncludeHashCodeAndEquals() {
                 return config.getJsonOptions() != null && 
                        config.getJsonOptions().isIncludeHashCodeAndEquals();
             }
 
             @Override
+            public boolean isIncludeHashcodeAndEquals() {
+                return config.getJsonOptions() != null && 
+                       config.getJsonOptions().isIncludeHashCodeAndEquals();
+            }
+
             public boolean isIncludeToString() {
                 return config.getJsonOptions() != null && 
                        config.getJsonOptions().isIncludeToString();
             }
 
-            @Override
             public boolean isUseBigDecimals() {
                 return config.getJsonOptions() != null && 
                        config.getJsonOptions().isUseBigDecimals();
             }
 
-            @Override
             public boolean isUseJodaDates() {
                 return config.getJsonOptions() != null && 
                        config.getJsonOptions().isUseJodaDates();
             }
 
-            @Override
             public boolean isUseJava8Dates() {
-                return config.getJsonOptions() != null && 
-                       (config.getJsonOptions() == null || config.getJsonOptions().isUseJava8Dates());
+                return config.getJsonOptions() == null || config.getJsonOptions().isUseJava8Dates();
             }
 
-            @Override
             public boolean isUseOptionalForGetters() {
                 return config.getJsonOptions() != null && 
                        config.getJsonOptions().isUseOptionalForGetters();
             }
 
-            @Override
             public String getDateFormat() {
                 return config.getJsonOptions() != null ? 
                        config.getJsonOptions().getDateFormat() : "yyyy-MM-dd";
             }
 
-            @Override
             public String getDateTimeFormat() {
                 return config.getJsonOptions() != null ? 
                        config.getJsonOptions().getDateTimeFormat() : "yyyy-MM-dd'T'HH:mm:ss.SSSZ";
@@ -152,7 +202,17 @@ public class JsonSchemaConverter {
             }
 
             @Override
+            public boolean isIncludeConstructorPropertiesAnnotation() {
+                return false;
+            }
+
+            @Override
             public boolean isIncludeRequiredPropertiesConstructor() {
+                return false;
+            }
+
+            @Override
+            public boolean isConstructorsRequiredPropertiesOnly() {
                 return false;
             }
 
@@ -171,7 +231,6 @@ public class JsonSchemaConverter {
                 return false;
             }
 
-            @Override
             public File getOutputDirectory() {
                 return null; // Not used in this context
             }
@@ -182,31 +241,31 @@ public class JsonSchemaConverter {
             }
 
             @Override
+            public java.util.Iterator<java.net.URL> getSource() {
+                return java.util.Collections.emptyIterator();
+            }
+
+            @Override
             public char[] getPropertyWordDelimiters() {
                 return new char[]{'-', '_'};
             }
 
-            @Override
             public boolean isUseBigIntegers() {
                 return false;
             }
 
-            @Override
             public boolean isUseInnerClassBuilders() {
                 return false;
             }
 
-            @Override
             public boolean isIncludeJsr303Annotations() {
                 return false;
             }
 
-            @Override
             public boolean isIncludeJsr305Annotations() {
                 return false;
             }
 
-            @Override
             public boolean isUseTitleAsClassname() {
                 return false;
             }
@@ -217,6 +276,15 @@ public class JsonSchemaConverter {
             }
 
             @Override
+            public String getTargetPackage() {
+                return config.getPackageName() != null ? config.getPackageName() : "generated";
+            }
+
+            @Override
+            public File getTargetDirectory() {
+                return null; // Not used in this context
+            }
+
             public String getPropertyNameMethod() {
                 return null;
             }
@@ -246,7 +314,6 @@ public class JsonSchemaConverter {
                 return false;
             }
 
-            @Override
             public boolean isUseAndroidParcelable() {
                 return false;
             }
@@ -272,11 +339,35 @@ public class JsonSchemaConverter {
             }
 
             @Override
+            public java.io.FileFilter getFileFilter() {
+                return null;
+            }
+
+            @Override
+            public Class<? extends org.jsonschema2pojo.rules.RuleFactory> getCustomRuleFactory() {
+                return null;
+            }
+
+            @Override
+            public Class<? extends org.jsonschema2pojo.Annotator> getCustomAnnotator() {
+                return null;
+            }
+
+            @Override
+            public InclusionLevel getInclusionLevel() {
+                return InclusionLevel.NON_EMPTY;
+            }
+
+            @Override
+            public String[] getToStringExcludes() {
+                return new String[0];
+            }
+
+            @Override
             public boolean isIncludeTypeInfo() {
                 return false;
             }
 
-            @Override
             public boolean isIncludeTypeInfoDefault() {
                 return false;
             }
@@ -288,6 +379,26 @@ public class JsonSchemaConverter {
 
             @Override
             public String getCustomDateTimePattern() {
+                return null;
+            }
+
+            @Override
+            public String getCustomTimePattern() {
+                return null;
+            }
+
+            @Override
+            public String getTimeType() {
+                return null;
+            }
+
+            @Override
+            public String getDateType() {
+                return null;
+            }
+
+            @Override
+            public String getDateTimeType() {
                 return null;
             }
 
@@ -307,6 +418,10 @@ public class JsonSchemaConverter {
             }
 
             @Override
+            public boolean isFormatTimes() {
+                return true;
+            }
+
             public boolean isUseBigDecimalsForDecimals() {
                 return config.getJsonOptions() != null && 
                        config.getJsonOptions().isUseBigDecimals();

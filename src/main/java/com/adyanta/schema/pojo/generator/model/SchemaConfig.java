@@ -71,6 +71,16 @@ public class SchemaConfig {
      */
     private boolean generateMetadata = true;
 
+    /**
+     * Optional: Enable class reuse for this schema (default: true)
+     */
+    private boolean enableReuse = true;
+
+    /**
+     * Optional: Explicit version number for this schema (for versioning)
+     */
+    private Integer version;
+
     public String getSchemaFile() {
         return schemaFile;
     }
@@ -332,5 +342,21 @@ public class SchemaConfig {
 
     public void setGenerateMetadata(boolean generateMetadata) {
         this.generateMetadata = generateMetadata;
+    }
+
+    public boolean isEnableReuse() {
+        return enableReuse;
+    }
+
+    public void setEnableReuse(boolean enableReuse) {
+        this.enableReuse = enableReuse;
+    }
+
+    public Integer getVersion() {
+        return version;
+    }
+
+    public void setVersion(Integer version) {
+        this.version = version;
     }
 }

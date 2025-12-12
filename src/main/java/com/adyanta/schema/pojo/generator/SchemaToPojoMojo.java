@@ -2,6 +2,8 @@ package com.adyanta.schema.pojo.generator;
 
 import com.adyanta.schema.pojo.generator.converter.JsonSchemaConverter;
 import com.adyanta.schema.pojo.generator.converter.XsdConverter;
+import com.adyanta.schema.pojo.generator.deduplication.PostProcessor;
+import com.adyanta.schema.pojo.generator.deduplication.ReuseReportGenerator;
 import com.adyanta.schema.pojo.generator.model.SchemaConfig;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -29,25 +31,49 @@ public class SchemaToPojoMojo extends AbstractMojo {
      * Base directory of the project
      */
     @Parameter(defaultValue = "${project.basedir}", readonly = true)
-    private File basedir;
+    File basedir;
 
     /**
      * Output directory for generated Java files
      */
     @Parameter(defaultValue = "${project.build.directory}/generated-sources/schema-pojo", required = true)
-    private File outputDirectory;
+    File outputDirectory;
 
     /**
      * List of schema configurations
      */
     @Parameter(required = true)
-    private List<SchemaConfig> schemas;
+    List<SchemaConfig> schemas;
 
     /**
      * Skip execution if set to true
      */
     @Parameter(defaultValue = "false", property = "schema.pojo.skip")
-    private boolean skip;
+    boolean skip;
+
+    /**
+     * Enable class reuse and deduplication (default: true)
+     */
+    @Parameter(defaultValue = "true", property = "schema.pojo.enableClassReuse")
+    boolean enableClassReuse;
+
+    /**
+     * Shared package name for reused classes (default: "shared.generated")
+     */
+    @Parameter(defaultValue = "shared.generated", property = "schema.pojo.sharedPackageName")
+    String sharedPackageName;
+
+    /**
+     * Generate reuse report file (default: true)
+     */
+    @Parameter(defaultValue = "true", property = "schema.pojo.generateReuseReport")
+    boolean generateReuseReport;
+
+    /**
+     * Reuse report file name (default: "class-reuse-report.json")
+     */
+    @Parameter(defaultValue = "class-reuse-report.json", property = "schema.pojo.reuseReportFile")
+    String reuseReportFile;
 
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
@@ -113,5 +139,44 @@ public class SchemaToPojoMojo extends AbstractMojo {
         }
 
         getLog().info("Schema-to-pojo generation completed successfully!");
+
+        // Phase 2: Post-process for class reuse and versioning
+        if (enableClassReuse) {
+            try {
+                getLog().info("Starting post-processing for class reuse and versioning...");
+                
+                PostProcessor postProcessor = new PostProcessor(
+                    getLog(),
+                    outputDirectory,
+                    sharedPackageName,
+                    enableClassReuse
+                );
+                
+                postProcessor.process(schemas);
+                
+                // Generate reuse report if enabled
+                if (generateReuseReport && postProcessor.getReuseManager() != null) {
+                    try {
+                        ReuseReportGenerator reportGenerator = new ReuseReportGenerator(getLog());
+                        File reportFile = new File(outputDirectory, reuseReportFile);
+                        
+                        // Use the same reuse manager from post processor
+                        com.adyanta.schema.pojo.generator.deduplication.ClassReuseManager reuseManager = 
+                            postProcessor.getReuseManager();
+                        
+                        // Generate report
+                        reportGenerator.generateReport(reuseManager.getDetectionService(), reportFile);
+                        getLog().info("Reuse report generated: " + reportFile.getAbsolutePath());
+                    } catch (Exception e) {
+                        getLog().warn("Failed to generate reuse report: " + e.getMessage(), e);
+                    }
+                }
+                
+                getLog().info("Post-processing completed successfully!");
+            } catch (Exception e) {
+                getLog().warn("Post-processing failed: " + e.getMessage(), e);
+                // Don't fail the build if post-processing fails
+            }
+        }
     }
 }
